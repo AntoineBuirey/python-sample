@@ -3,7 +3,7 @@ VERSION = $(shell python get_version.py)
 
 DEPENDENCIES_NAMES = jsonschema requests tomlkit coverage pytest PyYAML
 
-MODULES = cache colors config http_code version singleton
+MODULES = cache colors config http_code version singleton table
 
 TARGETS = $(addprefix dist/,$(addsuffix -$(VERSION).tar.gz,$(MODULES)))
 TARGETS += $(addprefix dist/,$(addsuffix -$(VERSION)-py3-none-any.whl,$(MODULES)))
