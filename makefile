@@ -8,8 +8,10 @@ MODULES = cache colors config http_code version singleton table
 TARGETS = $(addprefix dist/,$(addsuffix -$(VERSION).tar.gz,$(MODULES)))
 TARGETS += $(addprefix dist/,$(addsuffix -$(VERSION)-py3-none-any.whl,$(MODULES)))
 
-PYTHON_PATH = $(shell if [ -d env/bin ]; then echo "env/bin/"; elif [ -d env/Scripts ]; then echo "env/Scripts/"; else echo ""; fi)
-PYTHON_LIB = $(shell find env/lib -type d -name "site-packages" | head -n 1; if [ -d env/Lib/site-packages ]; then echo "env/Lib/site-packages/"; fi)
+# try env, .env, venv, .venv, virtualenv, .virtualenv
+PYTHON_VENV = $(shell if [ -d env ]; then echo "env/"; elif [ -d .env ]; then echo ".env/"; elif [ -d venv ]; then echo "venv/"; elif [ -d .venv ]; then echo ".venv/"; elif [ -d virtualenv ]; then echo "virtualenv/"; elif [ -d .virtualenv ]; then echo ".virtualenv/"; else echo ""; fi)
+PYTHON_PATH = $(shell if [ -d env$(PYTHON_VENV)/bin ]; then echo "$(PYTHON_VENV)/bin/"; elif [ -d $(PYTHON_VENV)/Scripts ]; then echo "$(PYTHON_VENV)/Scripts/"; else echo ""; fi)
+PYTHON_LIB = $(shell find $(PYTHON_VENV)/lib -type d -name "site-packages" | head -n 1; if [ -d $(PYTHON_VENV)/Lib/site-packages ]; then echo "$(PYTHON_VENV)/Lib/site-packages/"; fi)
 PYTHON = $(PYTHON_PATH)python
 
 .PHONY: all clean tests

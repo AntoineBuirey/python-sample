@@ -19,11 +19,11 @@ include = [
     "table"
 ]
 
-# [tool.pytest.ini_options]
-# minversion = "8.0"
-# testpaths = [
-#     "tests"
-# ]
-# python_files = [
-#     "*tests.py"
-# ]
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = [
+    "tests"
+]
+python_files = [
+    "*tests.py"
+]
