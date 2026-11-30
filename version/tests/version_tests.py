@@ -342,15 +342,6 @@ def test_version_prerelease_decrement_no_prerelease():
         version.prerelease_decrement()
 
 
-# if __name__ == "__main__":
-#     assert Version.from_string("1.0.0-alpha")       < Version.from_string("1.0.0-alpha.1") 
-#     assert Version.from_string("1.0.0-alpha.1")     < Version.from_string("1.0.0-alpha.beta") 
-#     assert Version.from_string("1.0.0-alpha.beta")  < Version.from_string("1.0.0-beta") 
-#     assert Version.from_string("1.0.0-beta")        < Version.from_string("1.0.0-beta.2") 
-#     assert Version.from_string("1.0.0-beta.2")      < Version.from_string("1.0.0-beta.11") 
-#     assert Version.from_string("1.0.0-beta.11")     < Version.from_string("1.0.0-rc.1")
-#     assert Version.from_string("1.0.0-rc.1")        < Version.from_string("1.0.0")
-    
 @pytest.mark.parametrize(
     "version1, version2",
     [
@@ -389,6 +380,19 @@ def test_getters_and_setters():
     assert v.patch == 7
     assert v.prerelease == "rc.1"
     assert v.metadata == "build.2"
+    
+def test_setters_invalid():
+    v = Version(1, 2, 3)
+    with pytest.raises(ValueError):
+        v.major = "a"
+    with pytest.raises(ValueError):
+        v.minor = "b"
+    with pytest.raises(ValueError):
+        v.patch = "c"
+    with pytest.raises(ValueError):
+        v.prerelease = "invalid@prerelease"
+    with pytest.raises(ValueError):
+        v.metadata = "invalid@metadata"
 
 
 @pytest.mark.parametrize(
