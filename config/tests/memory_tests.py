@@ -120,7 +120,7 @@ def test_set_edge_cases(initial, key, value, test_id):
 
     # Act
 
-    with pytest.raises(TypeError):
+    with pytest.raises(KeyError):
         config.set(key, value)
 
 

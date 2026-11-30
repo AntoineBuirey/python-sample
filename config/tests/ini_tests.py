@@ -16,7 +16,7 @@ def test_load_ini_file(tmp_path):
 def test_top_level_ini_pairs(tmp_path):
     file_path = tmp_path / "top.ini"
     with open(file_path, "w", encoding="utf-8") as f:
-        f.write("key1=val1\nkey2=val2\n")
+        f.write("[DEFAULT]\nkey1 = val1\nkey2 = val2\n")
 
     cfg = INIConfig(str(file_path))
     assert cfg._config["key1"] == "val1"

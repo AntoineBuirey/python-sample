@@ -7,7 +7,7 @@ import tempfile
 
 # raise a ImportError for "import gamuLogger"
 base_import = builtins.__import__
-def mock_import(name, globals=None, locals=None, fromlist=(), level=0):
+def mock_import(name, globals=None, locals=None, fromlist=(), level=0): #pragma: no cover
     if name == "gamuLogger":
         raise ImportError("Mocked ImportError for gamuLogger")
     return base_import(name, globals, locals, fromlist, level)

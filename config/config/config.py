@@ -28,6 +28,9 @@ except ImportError: # pragma: no cover
         print(msg)
 
 
+type conf_leaves_type = str | int | float | bool | None
+type conf_element_type = conf_leaves_type | Dict[str, 'conf_element_type'] | list['conf_element_type']
+type conf_type = Dict[str, conf_element_type]
 
 class BaseConfig:
     """
@@ -38,45 +41,48 @@ class BaseConfig:
     RE_REFERENCE = re.compile(r'\$\{([a-zA-Z0-9_.]+)\}')
 
     def __init__(self):
-        self._config : Dict[str, Any] = {}
+        self._config : conf_type = {}
 
-    def get(self, key: str, /, default: Any = None, set_if_not_found: bool = False) -> str | int | float | bool:
-        """
-        Get the value of a configuration key.
-        
-        :param key: Configuration key.
-        :param default: Default value if the key does not exist.
-        :return: Configuration value.
-        """
+    def _get(self, key: str, /, default: Any = None, set_if_not_found: bool = False, _element : conf_element_type = None) -> conf_leaves_type:
+        if _element is None:
+            _element = self._config
         _trace(f"Getting config value for key: {key}")
-        key_tokens = key.split('.')
-        config = self._config
-        for token in key_tokens:
-            if token in config:
-                config = config[token]
-            elif token.isdigit() and 0 <= int(token) < len(config):
-                config = config[int(token)]
+        if '.' in key:
+            token, remaining = key.split('.', 1)
+            if isinstance(_element, dict) and token in _element:
+                return self._get(remaining, default, set_if_not_found, _element[token])
+            elif isinstance(_element, list) and token.isdigit() and 0 <= int(token) < len(_element):
+                return self._get(remaining, default, set_if_not_found, _element[int(token)])
             else:
                 if default is None:
                     raise KeyError(f"Key '{key}' not found in configuration.")
                 if set_if_not_found:
                     self.set(key, default)
                 return default
-        if isinstance(config, str):
-            # Check for reference
-            for match in self.RE_REFERENCE.finditer(config):
-                ref_key = match.group(1)
-                ref_value = self.get(ref_key)
-                config = config.replace(match.group(0), str(ref_value))
-        # elif not isinstance(config, (int, float, bool)):
-        #     raise KeyError(f"The provided key '{key}' is not a valid endpoint for a configuration value.")
-        _trace(f"Config value for key '{key}': {config}")
-        
-        if not isinstance(config, (str, int, float, bool)):
-            raise KeyError(f"The provided key '{key}' is not a valid endpoint for a configuration value.")
-        return config
+        else:
+            if isinstance(_element, dict) and key in _element:
+                config = _element[key]
+            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key) < len(_element):
+                config = _element[int(key)]
+            else:
+                if default is None:
+                    raise KeyError(f"Key '{key}' not found in configuration.")
+                if set_if_not_found:
+                    self.set(key, default)
+                return default
+            if isinstance(config, str):
+                # Check for reference
+                for match in self.RE_REFERENCE.finditer(config):
+                    ref_key = match.group(1)
+                    ref_value = self.get(ref_key)
+                    config = config.replace(match.group(0), str(ref_value))
+            _trace(f"Config value for key '{key}': {config}")
+            
+            if not isinstance(config, (str, int, float, bool)):
+                raise KeyError(f"The provided key '{key}' is not a valid endpoint for a configuration value.")
+            return config
 
-    def set(self, key: str, value : Any) -> 'BaseConfig':
+    def _set(self, key: str, value : conf_leaves_type, _element : conf_element_type = None) -> 'BaseConfig':
         """
         Set the value of a configuration key.
         
@@ -84,39 +90,85 @@ class BaseConfig:
         :param value: Configuration value.
         """
         _trace(f"Setting config value for key: {key} to {value}")
-        key_tokens = key.split('.')
-        config = self._config
-        for token in key_tokens[:-1]:
-            if token not in config:
-                config[token] = {}
-            config = config[token]
-        try:
-            config[key_tokens[-1]] = value
-        except TypeError:
-            raise TypeError(f"Cannot set value for key '{key}' because key is already a non-dict type.") from None
-        return self
+        if _element is None:
+            _element = self._config
+        if '.' in key:
+            token, remaining = key.split('.', 1)
+            if isinstance(_element, dict):
+                if token not in _element:
+                    # Create a new dict or list if the token does not exist
+                    next_token = remaining.split('.', 1)[0]
+                    if next_token.isdigit():
+                        _element[token] = []
+                    else:
+                        _element[token] = {}
+                return self._set(remaining, value, _element[token])
+            elif isinstance(_element, list) and token.isdigit() and 0 <= int(token) < len(_element):
+                return self._set(remaining, value, _element[int(token)])
+            else:
+                raise KeyError(f"Key '{key}' not found in configuration.")
+        else:
+            if isinstance(_element, dict):
+                _element[key] = value
+            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key) < len(_element):
+                _element[int(key)] = value
+            else:
+                raise KeyError(f"Key '{key}' not found in configuration.")
+            return self
 
-    def remove(self, key: str) -> 'BaseConfig':
+    def _remove(self, key: str, _element : conf_element_type = None) -> 'BaseConfig':
         """
         Remove a configuration key.
         
         :param key: Configuration key.
         """
         _trace(f"Removing config key: {key}")
-        key_tokens = key.split('.')
-        config = self._config
-        for token in key_tokens[:-1]:
-            if token in config:
-                config = config[token]
+        if _element is None:
+            _element = self._config
+        if '.' in key:
+            token, remaining = key.split('.', 1)
+            if isinstance(_element, dict) and token in _element:
+                return self._remove(remaining, _element[token])
+            elif isinstance(_element, list) and token.isdigit() and 0 <= int(token) < len(_element):
+                return self._remove(remaining, _element[int(token)])
             else:
                 raise KeyError(f"Key '{key}' not found in configuration.")
-        if not isinstance(config, (dict, list)):
-            raise KeyError(f"Cannot remove key '{key}' because it is not a valid configuration object.")
-        if key_tokens[-1] in config:
-            del config[key_tokens[-1]]
         else:
-            raise KeyError(f"Key '{key}' not found in configuration.")
-        return self
+            if isinstance(_element, dict) and key in _element:
+                del _element[key]
+            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key) < len(_element):
+                del _element[int(key)]
+            else:
+                raise KeyError(f"Key '{key}' not found in configuration.")
+            return self
+
+    def get(self, key: str, /, default: Any = None, set_if_not_found: bool = False) -> conf_leaves_type:
+        """
+        Get the value of a configuration key.
+        
+        :param key: Configuration key.
+        :param default: Default value if the key does not exist.
+        :return: Configuration value.
+        """
+        return self._get(key, default, set_if_not_found)
+    
+    def set(self, key: str, value : conf_leaves_type) -> 'BaseConfig':
+        """
+        Set the value of a configuration key.
+        
+        :param key: Configuration key.
+        :param value: Configuration value.
+        """
+        return self._set(key, value)
+    
+    def remove(self, key: str) -> 'BaseConfig':
+        """
+        Remove a configuration key.
+        
+        :param key: Configuration key.
+        """
+        return self._remove(key)
+        
 
     def __str__(self) -> str:
         """
@@ -278,7 +330,7 @@ class FileConfig(BaseConfig, ABC):
         self._last_modified = datetime.now()
         return self
 
-    def get(self, key: str, /, default: Any = None, set_if_not_found: bool = False) -> str | int | float | bool:
+    def get(self, key: str, /, default: Any = None, set_if_not_found: bool = False) -> str | int | float | bool | None:
         """
         Get the value of a configuration key.
         
@@ -361,6 +413,8 @@ class JSONConfig(FileConfig):
         """
         if "$schema" in self._config:
             schema_url = self._config["$schema"]
+            if not isinstance(schema_url, str):
+                raise ValueError("Invalid '$schema' value: expected a string URL.")
             try:
                 response = requests.get(schema_url)
                 response.raise_for_status()
@@ -427,14 +481,15 @@ class INIConfig(FileConfig):
     def _to_string(self) -> str:
         parser = configparser.RawConfigParser()
         # If there are top-level keys (not nested under a section), put them in DEFAULT
-        defaults = {}
+        defaults : Dict[str, str] = {}
         for k, v in list(self._config.items()):
             if isinstance(v, dict):
                 parser[k] = {str(kk): str(vv) for kk, vv in v.items()}
             else:
                 defaults[k] = str(v)
         if defaults:
-            parser.defaults().update({str(k): str(v) for k, v in defaults.items()})
+            for k, v in defaults.items():
+                parser[configparser.DEFAULTSECT][k] = v
         sio = StringIO()
         parser.write(sio)
         return sio.getvalue()
@@ -445,7 +500,7 @@ class INIConfig(FileConfig):
             parser.read_string(config_string)
         except configparser.MissingSectionHeaderError:
             # Treat top-level key=value pairs by prepending a DEFAULT section
-            parser.read_string("[DEFAULT]\n" + config_string)
+            parser.read_string(configparser.DEFAULTSECT + "\n" + config_string)
         data: Dict[str, Any] = {}
         # defaults (top-level keys)
         defaults = dict(parser.defaults())
