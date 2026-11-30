@@ -50,7 +50,7 @@ def build_table(table: list[dict[str, Any]], highlight_filter : dict[str, Callab
                 row_str += f"{color}{str(value):{column_widths[header]}}\033[0m │ "
             else:
                 row_str += f"{str(value):{column_widths[header]}} │ "
-        lines.append(row_str)
+        lines.append(row_str.strip())
     lines.append("╰─" + "─┴─".join("─" * column_widths[header] for header in headers) + "─╯")
     
     return lines

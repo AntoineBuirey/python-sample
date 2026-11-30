@@ -15,8 +15,8 @@ def test_build_table_uses_all_headers_and_pads_missing_values():
         "╭──────┬─────╮",
         "│ name │ age │",
         "┝━━━━━━┿━━━━━┥",
-        "│ Ada  │ 3   │ ",
-        "│ Li   │     │ ",
+        "│ Ada  │ 3   │",
+        "│ Li   │     │",
         "╰──────┴─────╯",
     ]
 
@@ -38,8 +38,8 @@ def test_build_table_highlights_selected_columns_and_passes_missing_values():
         "╭───────╮",
         "│ score │",
         "┝━━━━━━━┥",
-        "│ \033[32m7    \033[0m │ ",
-        "│ \033[32m     \033[0m │ ",
+        "│ \033[32m7    \033[0m │",
+        "│ \033[32m     \033[0m │",
         "╰───────╯",
     ]
 
@@ -51,7 +51,7 @@ def test_print_table_prints_rendered_lines(capsys):
         "╭──────╮\n"
         "│ name │\n"
         "┝━━━━━━┥\n"
-        "│ Ada  │ \n"
+        "│ Ada  │\n"
         "╰──────╯\n"
     )
 
