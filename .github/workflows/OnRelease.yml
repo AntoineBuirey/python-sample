@@ -79,11 +79,11 @@ jobs:
         hide_complexity: true
 
     - name: Rename coverage report
-      if: ${{ (success() || failure()) && matrix.python-version == '3.10' }}
+      if: ${{ (success() || failure()) && matrix.python-version == '3.12' }}
       run: mv code-coverage-results.md coverage-report/coverage.${{ matrix.python-version }}.md
 
     - name: upload code coverage report
-      if: ${{ (success() || failure()) && matrix.python-version == '3.10' }}
+      if: ${{ (success() || failure()) && matrix.python-version == '3.12' }}
       uses: actions/upload-artifact@v4
       with:
         name: code-coverage-report-${{ matrix.python-version }}
@@ -98,7 +98,7 @@ jobs:
     - name: download code coverage reports
       uses: actions/download-artifact@v4
       with:
-        name: code-coverage-report-3.10
+        name: code-coverage-report-3.12
         path: coverage-reports
 
 
@@ -107,7 +107,7 @@ jobs:
       with:
         script: |
           const fs = require('fs');
-          const coverage = fs.readFileSync('coverage-reports/coverage.3.10.md', 'utf8');
+          const coverage = fs.readFileSync('coverage-reports/coverage.3.12.md', 'utf8');
           const releaseBody = `## Test coverage\n${coverage}\n\n${context.payload.release.body}`;
           github.rest.repos.updateRelease({
             owner: context.repo.owner,
@@ -123,10 +123,10 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Set up Python 3.10
+    - name: Set up Python 3.12
       uses: actions/setup-python@v5
       with:
-        python-version: "3.10"
+        python-version: "3.12"
 
     - name: Install dependencies
       run: |
