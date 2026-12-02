@@ -1,1 +1,1 @@
-from .colors import Color
+from .colors import Color, Constants

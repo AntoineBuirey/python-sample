@@ -11,7 +11,7 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-
+    "colors @ https://github.com/AntoineBuirey/python-sample/releases/latest/download/colors-1.2.1-py3-none-any.whl"
 ]
 
 [tool.setuptools.packages.find]

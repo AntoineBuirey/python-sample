@@ -1,4 +1,5 @@
-from table.table import Color, build_table, print_table
+from table.table import build_table
+from colors import Color, Constants
 
 
 def test_build_table_returns_empty_list_for_empty_input():
@@ -26,7 +27,7 @@ def test_build_table_highlights_selected_columns_and_passes_missing_values():
 
     def highlight(value):
         values.append(value)
-        return Color.GREEN
+        return Constants.GREEN
 
     result = build_table(
         [{"score": 7}, {}],
@@ -38,25 +39,7 @@ def test_build_table_highlights_selected_columns_and_passes_missing_values():
         "╭───────╮",
         "│ score │",
         "┝━━━━━━━┥",
-        "│ \033[32m7    \033[0m │",
-        "│ \033[32m     \033[0m │",
+        "│ \033[38;5;46m7    \033[0m │",
+        "│ \033[38;5;46m     \033[0m │",
         "╰───────╯",
     ]
-
-
-def test_print_table_prints_rendered_lines(capsys):
-    print_table([{"name": "Ada"}])
-
-    assert capsys.readouterr().out == (
-        "╭──────╮\n"
-        "│ name │\n"
-        "┝━━━━━━┥\n"
-        "│ Ada  │\n"
-        "╰──────╯\n"
-    )
-
-
-def test_print_table_prints_newline_for_empty_input(capsys):
-    print_table([])
-
-    assert capsys.readouterr().out == "\n"

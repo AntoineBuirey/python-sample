@@ -162,6 +162,15 @@ class Color:
         """
         return f"rgba({self.r}, {self.g}, {self.b}, {self.a})"
 
+    def ansi(self):
+        """Returns the nearest ANSI color code of the current color
+        
+        use with "ESC[38;5;{ID}m" for foreground color and "ESC[48;5;{ID}m" for background color
+        
+        Returns:
+            int: The ANSI color code
+        """
+        return 16 + (36 * round(self.r / 255 * 5)) + (6 * round(self.g / 255 * 5)) + round(self.b / 255 * 5)
 
     def __eq__(self, other : object) -> bool:
         if not isinstance(other, Color):
@@ -196,3 +205,15 @@ class Color:
 
     def __hash__(self):
         return hash((self.r, self.g, self.b, self.a))
+
+
+class Constants:
+    """Some predefined colors for convenience"""
+    BLACK = Color(0, 0, 0)
+    WHITE = Color(255, 255, 255)
+    RED = Color(255, 0, 0)
+    GREEN = Color(0, 255, 0)
+    BLUE = Color(0, 0, 255)
+    YELLOW = Color(255, 255, 0)
+    CYAN = Color(0, 255, 255)
+    MAGENTA = Color(255, 0, 255)

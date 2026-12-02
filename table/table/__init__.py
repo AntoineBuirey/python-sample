@@ -1,1 +1,1 @@
-from .table import print_table, build_table, Color
+from .table import build_table, Color
