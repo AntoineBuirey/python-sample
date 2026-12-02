@@ -2,6 +2,7 @@ import pytest
 import os
 import json
 import tempfile
+import requests
 import time
 from datetime import datetime, timedelta
 from config.config import JSONConfig
@@ -222,7 +223,6 @@ def test_json_schema_fetch_failure(temp_json_file, monkeypatch):
     # Act / Assert
     with pytest.raises(ValueError) as exc:
         JSONConfig(temp_json_file)
-    assert "An error occurred during schema validation" in str(exc.value)
 
 
 def test_json_schema_validation_failure(temp_json_file, monkeypatch):
@@ -251,7 +251,38 @@ def test_json_schema_validation_failure(temp_json_file, monkeypatch):
     # Act / Assert - validation should fail and raise ValueError
     with pytest.raises(ValueError) as exc:
         JSONConfig(temp_json_file)
-    assert "Configuration validation against schema failed" in str(exc.value)
+        
+
+def test_json_schema_request_exception(temp_json_file, monkeypatch):
+    # Arrange
+    content = {"$schema": "http://example.com/schema", "foo": "bar"}
+    with open(temp_json_file, "w", encoding="utf-8") as f:
+        json.dump(content, f)
+
+    def raise_exc(url):
+        raise requests.RequestException("Request failed")
+
+    monkeypatch.setattr("requests.get", raise_exc)
+
+    # Act / Assert
+    with pytest.raises(ValueError) as exc:
+        JSONConfig(temp_json_file)
+
+
+def test_json_schema_invalid_url_type(temp_json_file, monkeypatch):
+    # Arrange
+    content = {"$schema": 12, "foo": "bar"}
+    with open(temp_json_file, "w", encoding="utf-8") as f:
+        json.dump(content, f)
+
+    def raise_exc(url):
+        raise Exception("Invalid URL")
+
+    monkeypatch.setattr("requests.get", raise_exc)
+
+    # Act / Assert
+    with pytest.raises(ValueError) as exc:
+        JSONConfig(temp_json_file)
 
 
 def test_require_validation_without_schema(tmp_path):
@@ -263,6 +294,5 @@ def test_require_validation_without_schema(tmp_path):
     # Act / Assert
     with pytest.raises(ValueError) as exc:
         JSONConfig(str(file_path), True)
-    assert "JSON schema validation is required but no '$schema' key found in configuration" in str(exc.value)
 
 

@@ -14,6 +14,8 @@ from config.config import MemoryConfig
         ({"foo": {"bar": {"baz": "qux"}}}, "foo.bar.baz", "qux"),
         ({"foo": "${bar}", "bar": 99}, "foo", "99"),
         ({"foo": "${bar}", "bar": "${baz}", "baz": 7}, "foo", "7"),
+        ({"foo": ["bar", "baz"]}, "foo.0", "bar"),
+        ({"foo": [{"bar": 1}, {"baz": 2}]}, "foo.1.baz", 2),
     ],
     ids=[
         "get_simple_int",
@@ -24,6 +26,8 @@ from config.config import MemoryConfig
         "get_deep_nested",
         "get_reference",
         "get_nested_reference",
+        "get_list_element",
+        "get_nested_list_element"
     ]
 )
 def test_get_happy(initial, key, expected):
@@ -46,8 +50,17 @@ def test_get_happy(initial, key, expected):
         ({}, "foo", 42, True, 42),
         (None, "foo", 42, False, 42),
         (None, "foo", 42, True, 42),
+        ({}, "foo.bar", 99, True, 99),
+        ({}, "foo.bar", 99, False, 99),
     ],
-    ids=["get_default_no_set", "get_default_and_set", "get_default_no_set_none", "get_default_and_set_none"]
+    ids=[
+        "get_default_no_set",
+        "get_default_and_set",
+        "get_default_no_set_none",
+        "get_default_and_set_none",
+        "get_default_and_set_nested",
+        "get_default_no_set_nested"
+        ]
 )
 def test_get_edge_cases(initial, key, default, set_if_not_found, expected):
     # Arrange
@@ -65,13 +78,22 @@ def test_get_edge_cases(initial, key, default, set_if_not_found, expected):
         assert result == expected
         assert key not in config._config
 
-
 @pytest.mark.parametrize(
     "initial, key",
     [
         ({}, "foo"),
+        ({"foo": ["bar", "baz"]}, "foo.bar.baz"),
+        ({"foo": 123}, "bar"),
+        ({"foo": 123}, "foo.bar"),
+        ({"foo": {"bar": 1}}, "foo"),
     ],
-    ids=["get_missing_no_default"]
+    ids=[
+        "get_missing_no_default",
+        "get_on_non_dict",
+        "get_inexistant_key",
+        "get_inexistant_subkey",
+        "get_on_non_dict_nested"
+    ]
 )
 def test_get_errors(initial, key):
     # Arrange
@@ -83,17 +105,32 @@ def test_get_errors(initial, key):
     with pytest.raises(KeyError):
         config.get(key)
 
+
+
 @pytest.mark.parametrize(
-    "initial, key, value, expected, test_id",
+    "initial, key, value, expected",
     [
-        ({}, "foo", 123, 123, "set_simple"),
-        ({}, "foo.bar", "baz", "baz", "set_nested"),
-        ({"foo": {"bar": 1}}, "foo.bar", 2, 2, "set_overwrite"),
-        ({}, "foo.bar.baz", 7, 7, "set_deep_nested"),
+        ({}, "foo", 123, 123),
+        ({}, "foo.bar", "baz", "baz"),
+        ({"foo": {"bar": 1}}, "foo.bar", 2, 2),
+        ({}, "foo.bar.baz", 7, 7),
+        ({"foo": []}, "foo.0", "bar", "bar"),
+        ({"foo": ["baz", "qux"]}, "foo.0", "bar", "bar"),
+        ({"foo": [{"bar": 1}]}, "foo.0.bar", 2, 2),
+        ({}, "foo.1.baz", "qux", "qux"),
     ],
-    ids=lambda p: p if isinstance(p, str) else None
+    ids=[
+        "set_simple",
+        "set_nested",
+        "set_overwrite",
+        "set_deep_nested",
+        "set_list_element",
+        "set_list_element_overwrite",
+        "set_nested_list_element",
+        "set_list_element_nested"
+    ]
 )
-def test_set_happy(initial, key, value, expected, test_id):
+def test_set_happy(initial, key, value, expected):
     # Arrange
 
     config = MemoryConfig(initial)
@@ -105,7 +142,29 @@ def test_set_happy(initial, key, value, expected, test_id):
     # Assert
 
     assert config.get(key) == expected
+    
+@pytest.mark.parametrize(
+    "initial, key, value",
+    [
+        ({"foo": 1}, "foo.bar", "baz"),
+        ({"foo": []}, "foo.bar.baz", "baz"),
+    ],
+    ids=[
+        "set_on_non_dict",
+        "set_on_non_dict_list"
+        
+    ]
+)
+def test_set_errors(initial, key, value):
+    # Arrange
 
+    config = MemoryConfig(initial)
+
+    # Act & Assert
+
+    with pytest.raises(KeyError):
+        config.set(key, value)
+        
 @pytest.mark.parametrize(
     "initial, key, value, test_id",
     [
@@ -125,15 +184,23 @@ def test_set_edge_cases(initial, key, value, test_id):
 
 
 @pytest.mark.parametrize(
-    "initial, key, test_id",
+    "initial, key",
     [
-        ({"foo": 1}, "foo", "remove_simple"),
-        ({"foo": {"bar": 2}}, "foo.bar", "remove_nested"),
-        ({"foo": {"bar": {"baz": 3}}}, "foo.bar.baz", "remove_deep_nested"),
+        ({"foo": 1}, "foo"),
+        ({"foo": {"bar": 2}}, "foo.bar"),
+        ({"foo": {"bar": {"baz": 3}}}, "foo.bar.baz"),
+        ({"foo": ["bar", "baz"]}, "foo.0"),
+        ({"foo": ["bar", {"baz": 1}]}, "foo.1.baz"),
     ],
-    ids=["remove_simple", "remove_nested", "remove_deep_nested"]
+    ids=[
+        "remove_simple",
+        "remove_nested",
+        "remove_deep_nested",
+        "remove_list_element",
+        "remove_nested_list_element"
+    ]
 )
-def test_remove_happy(initial, key, test_id):
+def test_remove_happy(initial, key):
     # Arrange
 
     config = MemoryConfig(initial)
@@ -188,3 +255,40 @@ def test_set_reference():
     assert config.get("baz.qux") == "42"
     assert config.get("test") == "69"
     assert config.get("complex") == "69.01"
+
+
+@pytest.mark.parametrize(
+    "initial, key, expected",
+    [
+        ({"foo": 1}, "foo", True),
+        ({"foo": {"bar": 2}}, "foo.bar", True),
+        ({"foo": {"bar": {"baz": 3}}}, "foo.bar.baz", True),
+        ({"foo": ["bar", "baz"]}, "foo.0", True),
+        ({"foo": ["bar", {"baz": 1}]}, "foo.1.baz", True),
+        ({"foo": 1}, "bar", False),
+        ({"foo": {"bar": 2}}, "foo.baz", False),
+        ({"foo": {"bar": {"baz": 3}}}, "foo.bar.qux", False),
+        ({"foo": ["bar", "baz"]}, "foo.2", False),
+        ({"foo": ["bar", {"baz": 1}]}, "foo.1.qux", False),
+        ({"foo": ["bar"]}, "foo.1.qux", False),
+    ],
+    ids=[
+        "contains_simple",
+        "contains_nested",
+        "contains_deep_nested",
+        "contains_list_element",
+        "contains_nested_list_element",
+        "not_contains_simple",
+        "not_contains_nested",
+        "not_contains_deep_nested",
+        "not_contains_list_element",
+        "not_contains_nested_list_element",
+        "not_contains_list_element_out_of_bounds"
+    ]
+)
+def test_contains(initial, key, expected):
+    config = MemoryConfig(initial)
+
+    result = key in config
+
+    assert result == expected

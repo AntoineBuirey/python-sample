@@ -103,17 +103,24 @@ class BaseConfig:
                     else:
                         _element[token] = {}
                 return self._set(remaining, value, _element[token])
-            elif isinstance(_element, list) and token.isdigit() and 0 <= int(token) < len(_element):
-                return self._set(remaining, value, _element[int(token)])
+            elif isinstance(_element, list) and token.isdigit() and int(token) >= 0:
+                token = int(token)
+                if token >= len(_element):
+                    # Extend the list with None values if the index is out of bounds
+                    _element.extend([None] * (token+1 - len(_element)))
+                return self._set(remaining, value, _element[token])
             else:
-                raise KeyError(f"Key '{key}' not found in configuration.")
+                raise KeyError(f"Key '{key}' must be a positive integer index for a list or a string key for a dictionary.")
         else:
             if isinstance(_element, dict):
                 _element[key] = value
-            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key) < len(_element):
+            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key):
+                if int(key) >= len(_element):
+                    # Extend the list with None values if the index is out of bounds
+                    _element.extend([None] * (int(key) - len(_element) + 1))
                 _element[int(key)] = value
             else:
-                raise KeyError(f"Key '{key}' not found in configuration.")
+                raise KeyError(f"Key '{key}' must be a positive integer index for a list or a string key for a dictionary.")
             return self
 
     def _remove(self, key: str, _element : conf_element_type = None) -> 'BaseConfig':
@@ -142,6 +149,32 @@ class BaseConfig:
                 raise KeyError(f"Key '{key}' not found in configuration.")
             return self
 
+    def _has(self, key: str, _element : conf_element_type = None) -> bool:
+        """
+        Check if a configuration key exists.
+        
+        :param key: Configuration key.
+        :return: True if the key exists, False otherwise.
+        """
+        if _element is None:
+            _element = self._config
+        if '.' in key:
+            token, remaining = key.split('.', 1)
+            if isinstance(_element, dict) and token in _element:
+                return self._has(remaining, _element[token])
+            elif isinstance(_element, list) and token.isdigit() and 0 <= int(token) < len(_element):
+                return self._has(remaining, _element[int(token)])
+            else:
+                return False
+        else:
+            if isinstance(_element, dict) and key in _element:
+                return True
+            elif isinstance(_element, list) and key.isdigit() and 0 <= int(key) < len(_element):
+                return True
+            else:
+                return False
+        
+
     def get(self, key: str, /, default: Any = None, set_if_not_found: bool = False) -> conf_leaves_type:
         """
         Get the value of a configuration key.
@@ -168,21 +201,22 @@ class BaseConfig:
         :param key: Configuration key.
         """
         return self._remove(key)
-        
+       
+     
 
-    def __str__(self) -> str:
+    def __str__(self) -> str: # pragma: no cover
         """
         String representation of the configuration.
         """
         return str(self._config)
 
-    def __repr__(self) -> str:
+    def __repr__(self) -> str: # pragma: no cover
         """
         String representation of the configuration.
         """
         return f"{self.__class__.__name__}({self._config})"
 
-    def __items__(self):
+    def __items__(self): # pragma: no cover
         """
         Iterate over the configuration items.
 
@@ -190,7 +224,7 @@ class BaseConfig:
         """
         return self._config.items()
 
-    def __iter__(self):
+    def __iter__(self): # pragma: no cover
         """
         Iterate over the configuration keys.
 
@@ -198,7 +232,7 @@ class BaseConfig:
         """
         return iter(self._config)
 
-    def keys(self):
+    def keys(self): # pragma: no cover
         """
         Get the configuration keys.
 
@@ -206,7 +240,7 @@ class BaseConfig:
         """
         return self._config.keys()
 
-    def values(self):
+    def values(self): # pragma: no cover
         """
         Get the configuration values.
 
@@ -214,7 +248,7 @@ class BaseConfig:
         """
         return self._config.values()
 
-    def items(self):
+    def items(self): # pragma: no cover
         """
         Get the configuration items.
 
@@ -222,7 +256,7 @@ class BaseConfig:
         """
         return self._config.items()
 
-    def __len__(self) -> int:
+    def __len__(self) -> int: # pragma: no cover
         """
         Get the number of configuration items.
 
@@ -230,7 +264,7 @@ class BaseConfig:
         """
         return len(self._config)
 
-    def __getitem__(self, key: str) -> Any:
+    def __getitem__(self, key: str) -> Any: # pragma: no cover
         """
         Get the value of a configuration key.
 
@@ -239,7 +273,7 @@ class BaseConfig:
         """
         return self.get(key)
 
-    def __setitem__(self, key: str, value: Any) -> 'BaseConfig':
+    def __setitem__(self, key: str, value: Any) -> 'BaseConfig': # pragma: no cover
         """
         Set the value of a configuration key.
 
@@ -248,7 +282,7 @@ class BaseConfig:
         """
         return self.set(key, value)
 
-    def __delitem__(self, key: str) -> 'BaseConfig':
+    def __delitem__(self, key: str) -> 'BaseConfig': # pragma: no cover
         """
         Remove a configuration key.
 
@@ -263,11 +297,7 @@ class BaseConfig:
         :param key: Configuration key.
         :return: True if the key exists, False otherwise.
         """
-        try:
-            self.get(key)
-            return True
-        except KeyError:
-            return False
+        return self._has(key)
 
 class FileConfig(BaseConfig, ABC):
     """

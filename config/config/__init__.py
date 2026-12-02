@@ -1,1 +1,1 @@
-from .config import MemoryConfig, JSONConfig, TOMLConfig, INIConfig, EnvConfig, YAMLConfig
+from .config import MemoryConfig, JSONConfig, TOMLConfig, INIConfig, EnvConfig, YAMLConfig, get_config
