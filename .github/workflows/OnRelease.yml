@@ -30,6 +30,9 @@ jobs:
     - name: Install make
       run: sudo apt-get install make
 
+    - name: Install color module # requested by table module
+      run: pip install ./colors
+
     - name: Run tests
       run: make tests -k
 
