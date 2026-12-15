@@ -3,7 +3,7 @@ a collection of python classes and functions that I use in my projects
 
 ## content : 
 
-### `config.py`
+### Config
 
 A class to read and write configuration files, in json or toml format.  
 Also support memory-only configuration (do not persist to file).  
@@ -17,7 +17,7 @@ Will automatically reload the file if it detected that the file has changed.
 
 Support logging with [gamuLogger](https://github.com/T0ine34/gamuLogger). if not installed, will print nothing.
 
-### `cache.py`
+### Cache.py
 
 A decorator to cache the result of a function.  
 It uses a dictionary to store the result, and a list to store the keys.  
@@ -33,7 +33,7 @@ def my_function(a, b):
 
 Support logging with [gamuLogger](https://github.com/T0ine34/gamuLogger). if not installed, will print nothing.
 
-### `version.py`
+### Version.py
 
 A class to manage versions.  
 Compliant with [semver](https://semver.org/) and support comparison between versions.
@@ -64,8 +64,7 @@ print(str(v1)) # 1.0.0-alpha+build.1
 ```
 
 
-
-### `http_code.py`
+### HttpCode
 
 An enum containing the most common HTTP status codes.
 ```python
@@ -73,6 +72,10 @@ from http_code import HttpCode
 print(HttpCode.OK) # 200
 ```
 
-### `colors.py`
+### Colors
 
 A class to manage colors, allowing conversion between different color formats (RGB, RGBA, HEX), and operation like conversion to grayscale, black and white, and opposite color.
+
+### Table
+
+This module contains a function to create a table using ASCII characters. It can be used to display data in a tabular format in the console.
