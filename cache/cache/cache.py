@@ -10,9 +10,9 @@ from typing import Callable, Any, TypeVar, Dict, Tuple, FrozenSet
 from functools import wraps
 
 try: # use gamuLogger if available # pragma: no cover
-    from gamuLogger import Logger
+    from gamuLogger import Logger #type: ignore
     Logger.set_module("cache")
-    def _trace(msg: str) -> None:
+    def _trace(msg: str) -> None: #type: ignore
         Logger.trace(msg)
 except ImportError: # pragma: no cover
     def _trace(_: str) -> None:
@@ -30,7 +30,7 @@ class Cache:
         if expire_in is not None and expire_at is not None:
             raise ValueError("Only one of expire_in or expire_at can be provided")
 
-        self.expire_in = expire_at - datetime.now() if expire_in is None else expire_in
+        self.expire_in = expire_at - datetime.now() if expire_in is None else expire_in # type: ignore
         self.cache: Dict[
             Tuple[Tuple[Any, ...], FrozenSet[Tuple[Any, Any]]],  # Explicitly define frozenset type
             Tuple[Any, datetime]  # Result and timestamp
@@ -52,7 +52,8 @@ class Cache:
         
         wrapper.__dict__.update(func.__dict__)
         wrapper.__wrapped__ = func
-        wrapper.__defaults__ = func.__defaults__
-        wrapper.__kwdefaults__ = func.__kwdefaults__
+        wrapper.__defaults__ = func.__defaults__ #type: ignore
+        wrapper.__kwdefaults__ = func.__kwdefaults__ #type: ignore
+        
         wrapper.__cache = self.cache
         return wrapper
