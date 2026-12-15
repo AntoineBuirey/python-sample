@@ -9,7 +9,7 @@ description = "A library to manage configuration files"
 authors = [
     { name = "Antoine BUIREY", email = "antoine.buirey@gmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "tomlkit>=0.13.2",
     "jsonschema>=4.25.1",
