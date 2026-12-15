@@ -38,6 +38,7 @@ dist/%-$(VERSION).tar.gz: % %/pyproject.toml
 	@rm -rf $</$<.egg-info $</build
 
 tests/%: % install
+	@echo "Running tests for version $(VERSION) on module $*"
 	-@coverage run --data-file $<.coverage --branch -m pytest --tb=short --disable-warnings --junitxml=tests_reports/$*/report.xml $<
 	@coverage html -d tests_reports/$*/coverage --data-file $<.coverage
 	@coverage xml -o tests_reports/$*/coverage.xml --data-file $<.coverage
