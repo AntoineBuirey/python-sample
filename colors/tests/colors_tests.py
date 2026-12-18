@@ -1,4 +1,5 @@
 import pytest
+import colors.colors as color_module
 from colors.colors import Color
 
 @pytest.mark.parametrize(
@@ -95,48 +96,7 @@ def test_from_rgb_errors(rgb, error, test_id):
     with pytest.raises(error):
         Color.from_rgb(rgb)
 
-@pytest.mark.parametrize(
-    "colorstr, expected, test_id",
-    [
-        ("#f00", Color(255, 0, 0), "auto_hex3"),
-        ("#ff0000", Color(255, 0, 0), "auto_hex6"),
-        ("#ff0000ff", Color(255, 0, 0, 255), "auto_hex8"),
-        ("rgb(255,0,0)", Color(255, 0, 0), "auto_rgb_func"),
-        ("rgba(255,0,0,128)", Color(255, 0, 0, 128), "auto_rgba_func"),
-        ("255,0,0", Color(255, 0, 0), "auto_rgb_plain"),
-        ("255,0,0,128", Color(255, 0, 0, 128), "auto_rgba_plain"),
-        (" RGB(255,0,0) ", Color(255, 0, 0), "auto_rgb_func_caps"),
-        (" RGBA(255,0,0,128) ", Color(255, 0, 0, 128), "auto_rgba_func_caps"),
-        (" 255 , 0 , 0 ", Color(255, 0, 0), "auto_rgb_spaces"),
-    ],
-    ids=lambda p: p if isinstance(p, str) else None
-)
-def test_from_auto_happy(colorstr, expected, test_id):
-    # Act
 
-    result = Color.from_auto(colorstr.strip())
-
-    # Assert
-
-    assert result == expected
-
-@pytest.mark.parametrize(
-    "colorstr, error, test_id",
-    [
-        ("", ValueError, "auto_empty"),
-        ("#ff", ValueError, "auto_hex_invalid"),
-        ("rgb(255,0)", ValueError, "auto_rgb_invalid"),
-        ("rgba(255,0,0,256)", ValueError, "auto_rgba_alpha_invalid"),
-        ("hsl(0,100%,50%)", ValueError, "auto_hsl_not_supported"),
-        ("notacolor", ValueError, "auto_garbage"),
-    ],
-    ids=lambda p: p if isinstance(p, str) else None
-)
-def test_from_auto_errors(colorstr, error, test_id):
-    # Act & Assert
-
-    with pytest.raises(error):
-        Color.from_auto(colorstr)
 
 def test_str_and_repr_methods():
     # Arrange
@@ -202,20 +162,6 @@ def test_black_or_white(color, expected, test_id):
 
     assert result == expected
 
-def test_rgb_hex_and_rgba_hex():
-    # Arrange
-
-    c = Color(1, 2, 3, 4)
-
-    # Act
-
-    rgb_hex = c.rgb_hex()
-    rgba_hex = c.rgba_hex()
-
-    # Assert
-
-    assert rgb_hex == "#010203"
-    assert rgba_hex == "#01020304"
 
 def test_rgb_and_rgba_methods():
     # Arrange
@@ -224,13 +170,11 @@ def test_rgb_and_rgba_methods():
 
     # Act
 
-    rgb = c.rgb()
-    rgba = c.rgba()
+    rgb = str(c.rgb())
 
     # Assert
 
-    assert rgb == "rgb(1, 2, 3)"
-    assert rgba == "rgba(1, 2, 3, 4)"
+    assert rgb == "rgba(1, 2, 3, 4)"
 
 def test_eq_and_ne():
     # Arrange
@@ -291,3 +235,269 @@ def test_hash():
     assert h1 == h2
     assert h1 != h3
     assert len({c1, c2, c3}) == 2
+
+
+@pytest.mark.parametrize(
+    "values, expected_string, expected_repr, expected_items",
+    [
+        (Color.RgbValues(1, 2, 3), "rgb(1, 2, 3)", "RgbValues(1, 2, 3, 255)", [1, 2, 3, 255]),
+        (Color.RgbValues(1, 2, 3, 4), "rgba(1, 2, 3, 4)", "RgbValues(1, 2, 3, 4)", [1, 2, 3, 4]),
+        (Color.HslValues(120, 0.5, 0.25), "hsl(120, 50.0%, 25.0%)", "HslValues(120, 0.5, 0.25, 1)", [120, 0.5, 0.25, 1]),
+        (Color.HslValues(120, 0.5, 0.25, 0.5), "hsla(120, 50.0%, 25.0%, 0.5)", "HslValues(120, 0.5, 0.25, 0.5)", [120, 0.5, 0.25, 0.5]),
+        (Color.OklchValues(0.5, 0.25, 120), "oklch(0.5, 0.25, 120)", "OklchValues(0.5, 0.25, 120, 1)", [0.5, 0.25, 120, 1]),
+        (Color.OklchValues(0.5, 0.25, 120, 0.5), "oklch(0.5, 0.25, 120, 0.5)", "OklchValues(0.5, 0.25, 120, 0.5)", [0.5, 0.25, 120, 0.5]),
+        (Color.CmykValues(0, 0.5, 1, 0.25), "cmyk(0%, 50.0%, 100%, 25.0%)", "CmykValues(0, 0.5, 1, 0.25, 1)", [0, 0.5, 1, 0.25, 1]),
+        (Color.CmykValues(0, 0.5, 1, 0.25, 0.5), "cmyk(0%, 50.0%, 100%, 25.0%, 0.5)", "CmykValues(0, 0.5, 1, 0.25, 0.5)", [0, 0.5, 1, 0.25, 0.5]),
+    ],
+)
+def test_color_value_objects(values, expected_string, expected_repr, expected_items):
+    equal_values = type(values)(*expected_items[:-1], expected_items[-1])
+
+    assert str(values) == expected_string
+    assert repr(values) == expected_repr
+    assert list(values) == expected_items
+    assert hash(values) == hash(equal_values)
+
+
+@pytest.mark.parametrize(
+    "hue, expected",
+    [
+        (0, Color(255, 0, 0)),
+        (60, Color(255, 255, 0)),
+        (120, Color(0, 255, 0)),
+        (180, Color(0, 255, 255)),
+        (240, Color(0, 0, 255)),
+        (300, Color(255, 0, 255)),
+        (360, Color(255, 0, 0)),
+    ],
+)
+def test_from_hsl_values_hue_sectors(hue, expected):
+    assert Color.from_hsl_values(hue, 1, 0.5) == expected
+
+
+def test_from_hsl_values_alpha_and_validation():
+    assert Color.from_hsl_values(0, 1, 0.5, 0.5) == Color(255, 0, 0, 127)
+
+    for values in [(-1, 1, 0.5), (361, 1, 0.5), (0, -0.1, 0.5), (0, 1.1, 0.5), (0, 1, -0.1), (0, 1, 1.1)]:
+        with pytest.raises(ValueError):
+            Color.from_hsl_values(*values)
+    for alpha in (-0.1, 1.1):
+        with pytest.raises(ValueError):
+            Color.from_hsl_values(0, 1, 0.5, alpha)
+
+
+@pytest.mark.parametrize(
+    "hsl, expected",
+    [
+        ("0,100%,50%", Color(255, 0, 0)),
+        ("120,100%,50%,0.5", Color(0, 255, 0, 127)),
+    ],
+)
+def test_from_hsl_strings(hsl, expected):
+    assert Color.from_hsl(hsl) == expected
+
+
+@pytest.mark.parametrize("hsl", ["0,50", "0,50,50,1,extra"])
+def test_from_hsl_invalid_component_count(hsl):
+    with pytest.raises(ValueError):
+        Color.from_hsl(hsl)
+
+
+@pytest.mark.parametrize(
+    "hue, expected",
+    [
+        (0, Color(140, 140, 114)),
+        (60, Color(127, 140, 114)),
+        (120, Color(114, 140, 102)),
+        (180, Color(114, 89, 140)),
+        (240, Color(101, 114, 140)),
+        (300, Color(140, 114, 127)),
+    ],
+)
+def test_from_oklch_values_hue_sectors(hue, expected):
+    assert Color.from_oklch_values(0.5, 0.1, hue) == expected
+
+
+@pytest.mark.parametrize(
+    "oklch, expected",
+    [
+        ("0.5,0,0", Color(127, 127, 127)),
+        ("0.5,0,0,0.5", Color(127, 127, 127, 127)),
+    ],
+)
+def test_from_oklch_strings(oklch, expected):
+    assert Color.from_oklch(oklch) == expected
+
+
+@pytest.mark.parametrize(
+    "oklch",
+    [
+        "0.5,0",
+        "0.5,0,0,1,extra",
+        "-0.1,0,0",
+        "1.1,0,0",
+        "0.5,-0.1,0",
+        "0.5,1.1,0",
+        "0.5,0,-1",
+        "0.5,0,361",
+        "0.5,0,0,-0.1",
+        "0.5,0,0,1.1",
+    ],
+)
+def test_from_oklch_invalid_values(oklch):
+    with pytest.raises(ValueError):
+        Color.from_oklch(oklch)
+
+
+@pytest.mark.parametrize(
+    "cmyk, expected",
+    [
+        ("0%,100%,100%,0%", Color(255, 0, 0)),
+        ("100%,0%,0%,0%,0.5", Color(0, 255, 255, 127)),
+        ("0,0,0,100", Color(0, 0, 0)),
+    ],
+)
+def test_from_cmyk_strings(cmyk, expected):
+    assert Color.from_cmyk(cmyk) == expected
+
+
+@pytest.mark.parametrize(
+    "cmyk",
+    [
+        "0,0,0",
+        "0,0,0,0,1,extra",
+        "-1,0,0,0",
+        "101,0,0,0",
+        "0,-1,0,0",
+        "0,101,0,0",
+        "0,0,-1,0",
+        "0,0,101,0",
+        "0,0,0,-1",
+        "0,0,0,101",
+        "0,0,0,0,-0.1",
+        "0,0,0,0,1.1",
+    ],
+)
+def test_from_cmyk_invalid_values(cmyk):
+    with pytest.raises(ValueError):
+        Color.from_cmyk(cmyk)
+
+
+def test_from_name_and_nearest_name():
+    assert Color.from_name("red") == Color(255, 0, 0)
+    assert Color.from_name("RED") == Color(255, 0, 0)
+    assert Color(254, 1, 1).name() == "red"
+
+    with pytest.raises(ValueError):
+        Color.from_name("not a color")
+
+
+def test_name_exact_match_and_empty_name_list(monkeypatch):
+    monkeypatch.setattr(color_module, "COLOR_NAMES", {"custom": "#010203"})
+    assert Color(1, 2, 3).name() == "custom"
+
+    monkeypatch.setattr(color_module, "COLOR_NAMES", {})
+    with pytest.raises(ValueError, match="No nearest color name found"):
+        Color(1, 2, 3).name()
+
+
+@pytest.mark.parametrize(
+    "color, expected",
+    [
+        (Color(0, 0, 0), 16),
+        (Color(255, 0, 0), 196),
+        (Color(0, 255, 255), 51),
+        (Color(255, 255, 255), 231),
+    ],
+)
+def test_ansi_color_code(color, expected):
+    assert color.ansi() == expected
+
+
+def test_hex_with_and_without_alpha():
+    assert Color(1, 2, 3).hex() == "#010203"
+    assert Color(1, 2, 3, 4).hex() == "#01020304"
+
+
+@pytest.mark.parametrize(
+    "color, expected_hsl",
+    [
+        (Color(255, 0, 0), Color.HslValues(0, 1, 0.5, 1)),
+        (Color(255, 255, 0), Color.HslValues(60, 1, 0.5, 1)),
+        (Color(0, 255, 0), Color.HslValues(120, 1, 0.5, 1)),
+        (Color(0, 255, 255), Color.HslValues(180, 1, 0.5, 1)),
+        (Color(0, 0, 255), Color.HslValues(240, 1, 0.5, 1)),
+        (Color(255, 0, 255), Color.HslValues(300, 1, 0.5, 1)),
+        (Color(128, 128, 128, 128), Color.HslValues(0, 0, 0.5, 0.5)),
+    ],
+)
+def test_hsl_conversion_sectors(color, expected_hsl):
+    result = color.hsl()
+    assert list(result) == list(expected_hsl)
+
+
+def test_oklch_and_cmyk_conversions():
+    red = Color(255, 0, 0)
+    assert repr(red.oklch()) == "OklchValues(0.74, 0.6, 0.4444444444444444, 1.0)"
+    assert list(red.cmyk()) == [0.0, 1.0, 1.0, 0.0, 1.0]
+    assert list(Color(0, 0, 0).cmyk()) == [0, 0, 0, 1.0, 1.0]
+
+
+def test_complementary_analogous_and_monochromatic_palettes():
+    red = Color(255, 0, 0)
+    assert red.complementary() == Color(0, 255, 255)
+    assert red.analogous(3, 180) == [
+        Color(255, 0, 0),
+        Color(0, 255, 255),
+        Color(255, 0, 0),
+    ]
+    assert red.analogous(0) == []
+    assert Color(0, 0, 0).monochromatic(3) == [
+        Color(0, 0, 0),
+        Color(0, 0, 0),
+        Color(25, 25, 25),
+    ]
+    assert Color(255, 255, 255).monochromatic(3) == [
+        Color(229, 229, 229),
+        Color(255, 255, 255),
+        Color(255, 255, 255),
+    ]
+    assert red.monochromatic(0) == []
+
+
+def test_format_color_tokens():
+    color = Color(128, 64, 32, 128)
+    assert color.format("%r,%g,%b,%a;%R,%G,%B,%A") == "128,64,32,128;80,40,20,80"
+    assert Color(1, 2, 3, 4).format("no tokens") == "no tokens"
+
+
+def test_format_hsl_values():
+    assert Color(128, 64, 32, 128).format("%h,%s,%l") == "20,60,31"
+
+
+def test_format_oklch_values():
+    assert Color(128, 64, 32, 128).format("%L,%C,%H,%T") == (
+        "0.7,0.66,0.5777777777777777,0.5"
+    )
+
+
+def test_format_cmyk_values():
+    assert Color(128, 64, 32, 128).format("%c,%m,%y,%k") == "0.0,0.5,0.75,0.5"
+
+
+@pytest.mark.parametrize(
+    "components",
+    [
+        (-1, 0, 0),
+        (256, 0, 0),
+        (0, -1, 0),
+        (0, 256, 0),
+        (0, 0, -1),
+        (0, 0, 256),
+        (0, 0, 0, -1),
+        (0, 0, 0, 256),
+    ],
+)
+def test_constructor_rejects_out_of_range_channels(components):
+    with pytest.raises(ValueError):
+        Color(*components)

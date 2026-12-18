@@ -74,7 +74,7 @@ print(HttpCode.OK) # 200
 
 ### Colors
 
-A class to manage colors, allowing conversion between different color formats (RGB, RGBA, HEX), and operation like conversion to grayscale, black and white, and opposite color.
+A class to manage colors, allowing conversion between different color formats (RGB(A), HEX, HSL, HSV, OKLCH, CMYK), and operation like conversion to grayscale, black and white, and opposite color.
 
 ### Table
 

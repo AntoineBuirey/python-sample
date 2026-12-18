@@ -18,5 +18,6 @@ testpaths = [
     "tests"
 ]
 python_files = [
-    "*tests.py"
+    "*tests.py",
+    "colors/colors/colors.py"
 ]
